@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ task.title }} - Task Manager{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="mb-0">
+                    {% if task.done %}
+                        <s>{{ task.title }}</s>
+                        <span class="badge bg-success ms-2">Completed</span>
+                    {% else %}
+                        {{ task.title }}
+                        {% if task.due_date %}
+                            {% now "Y-m-d" as today %}
+                            {% if task.due_date|date:"Y-m-d" < today %}
+                                <span class="badge bg-danger ms-2">Overdue</span>
+                            {% elif task.due_date|date:"Y-m-d" == today %}
+                                <span class="badge bg-warning ms-2">Due Today</span>
+                            {% endif %}
+                        {% endif %}
+                    {% endif %}
+                </h3>
+                <div class="btn-group">
+                    <a href="{% url 'task_update' task.pk %}" class="btn btn-outline-primary btn-sm">Edit</a>
+                    <a href="{% url 'task_delete' task.pk %}" class="btn btn-outline-danger btn-sm">Delete</a>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if task.description %}
+                    <h5>Description</h5>
+                    <p class="card-text">{{ task.description|linebreaks }}</p>
+                {% else %}
+                    <p class="text-muted fst-italic">No description provided.</p>
+                {% endif %}
+                
+                <hr>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Status</h6>
+                        <p>
+                            {% if task.done %}
+                                <span class="badge bg-success">Completed</span>
+                            {% else %}
+                                <span class="badge bg-warning">Incomplete</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Due Date</h6>
+                        <p>
+                            {% if task.due_date %}
+                                {{ task.due_date|date:"F d, Y" }}
+                                {% now "Y-m-d" as today %}
+                                {% if task.due_date|date:"Y-m-d" < today and not task.done %}
+                                    <small class="text-danger">(Overdue)</small>
+                                {% elif task.due_date|date:"Y-m-d" == today and not task.done %}
+                                    <small class="text-warning">(Due Today)</small>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">No due date set</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Created</h6>
+                        <p>{{ task.created_at|date:"F d, Y \a\t H:i" }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Owner</h6>
+                        <p>{{ task.owner.username }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'task_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Tasks
+                    </a>
+                    <a href="{% url 'task_update' task.pk %}" class="btn btn-primary">
+                        <i class="fas fa-edit"></i> Edit Task
+                    </a>
+                    {% if not task.done %}
+                        <form method="post" action="{% url 'task_update' task.pk %}" style="display: inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="title" value="{{ task.title }}">
+                            <input type="hidden" name="description" value="{{ task.description }}">
+                            <input type="hidden" name="due_date" value="{{ task.due_date|date:'Y-m-d' }}">
+                            <input type="hidden" name="done" value="True">
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="fas fa-check"></i> Mark as Complete
+                            </button>
+                        </form>
+                    {% endif %}
+                    <a href="{% url 'task_delete' task.pk %}" class="btn btn-outline-danger">
+                        <i class="fas fa-trash"></i> Delete Task
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        {% if task.due_date %}
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0">Due Date Info</h6>
+                </div>
+                <div class="card-body">
+                    {% now "Y-m-d" as today %}
+                    {% if task.due_date|date:"Y-m-d" < today %}
+                        <div class="alert alert-danger small mb-0">
+                            <strong>Overdue!</strong><br>
+                            This task was due {{ task.due_date|timesince }} ago.
+                        </div>
+                    {% elif task.due_date|date:"Y-m-d" == today %}
+                        <div class="alert alert-warning small mb-0">
+                            <strong>Due Today!</strong><br>
+                            Don't forget to complete this task.
+                        </div>
+                    {% else %}
+                        <div class="alert alert-info small mb-0">
+                            <strong>Upcoming</strong><br>
+                            Due in {{ task.due_date|timeuntil }}.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
